@@ -286,6 +286,45 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .calc-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
 .calc-btn:active { transform: translateY(0); }
 
+/* WhatsApp button */
+.wa-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px;
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wa-btn:hover { background: #1eb856; transform: translateY(-1px); }
+.wa-btn:active { transform: translateY(0); }
+.wa-btn .wa-icon { font-size: 22px; }
+
+.wa-hint {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+.wa-missing {
+  background: #fce8e6;
+  border-left: 4px solid var(--danger);
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.wa-missing strong { color: var(--danger); }
+
 /* Info sections */
 .info-section {
   background: var(--primary-light);
@@ -511,6 +550,17 @@ ul.info-list li { margin-bottom: 4px; }
     <div id="detailBody"></div>
   </div>
 
+  <!-- WhatsApp Order -->
+  <div class="card hidden" id="waCard">
+    <div class="card-title"><span class="icon">📲</span> 提交下單</div>
+    <div class="hint" style="margin-bottom:12px;">按下按鈕將以上資料帶入 WhatsApp，與我們直接落單確認。</div>
+    <button class="wa-btn" id="waBtn" onclick="submitWhatsApp()">
+      <span class="wa-icon">📲</span>
+      <span>透過 WhatsApp 提交下單</span>
+    </button>
+    <div class="wa-hint">提交前請確認收件人資料無誤，並於 WhatsApp 內與我們確認後付款。</div>
+  </div>
+
   <!-- Info & Terms -->
   <div class="card">
     <div class="card-title"><span class="icon">📋</span> 費用說明與條款</div>
@@ -630,6 +680,10 @@ const euroZones = [
 ];
 
 // ===================== STATE =====================
+// WhatsApp 下單
+const WHATSAPP_NUMBER = '85292165198'; // +852 9216 5198
+let lastCalc = null;
+
 const currentMode = 'express'; // Only express mode
 let selectedDest = null;
 let packages = [{ product: '', quantity: '1', weight: '', length: '', width: '', height: '', declaredValue: '' }];
@@ -807,6 +861,8 @@ function calc() {
   if (!dest) {
     resultCard.classList.add('hidden');
     resultDetail.classList.add('hidden');
+    document.getElementById('waCard').classList.add('hidden');
+    lastCalc = null;
     return;
   }
   
@@ -815,6 +871,8 @@ function calc() {
   if (validPackages.length === 0) {
     resultCard.classList.add('hidden');
     resultDetail.classList.add('hidden');
+    document.getElementById('waCard').classList.add('hidden');
+    lastCalc = null;
     return;
   }
   
@@ -872,7 +930,18 @@ function calc() {
   }
   
   const grandTotal = totalFreight + surcharge + pickupFee + insuranceFee;
-  
+
+  // Save for WhatsApp order message
+  lastCalc = {
+    dest,
+    pkgDetails: pkgDetails.map(p => ({ ...p })),
+    totalFreight, surcharge, pickupFee, insuranceFee, grandTotal,
+    totalChargeableWeight, totalRealWeight,
+    totalQty: pkgDetails.reduce((sum, p) => sum + p.qty, 0),
+    pickupEnabled, insuranceEnabled,
+    declaredValue: parseFloat(document.getElementById('declaredValue').value) || 0
+  };
+
   // Display
   resultCard.classList.remove('hidden');
   document.getElementById('resultTotal').textContent = `HKD $${grandTotal.toFixed(0)}`;
@@ -944,6 +1013,116 @@ function calc() {
   `;
   
   document.getElementById('detailBody').innerHTML = detailHtml;
+
+  // Show WhatsApp order card
+  document.getElementById('waCard').classList.remove('hidden');
+}
+
+// ===================== WHATSAPP ORDER =====================
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? (el.value || '').trim() : '';
+}
+
+function submitWhatsApp() {
+  // Required field validation
+  const missing = [];
+  if (!selectedDest) missing.push('目的地');
+  if (!getVal('deliveryAddress')) missing.push('送貨地址');
+  if (!getVal('recipientName')) missing.push('收件人姓名');
+  if (!getVal('recipientPhone')) missing.push('收件人電話');
+  if (!getVal('recipientEmail')) missing.push('收件人電郵');
+
+  if (!lastCalc) {
+    alert('請先計算運費');
+    return;
+  }
+
+  if (missing.length > 0) {
+    const box = document.createElement('div');
+    box.className = 'wa-missing';
+    box.innerHTML = `<strong>⚠ 請先填寫以下必填欄位：</strong>${missing.join('、')}`;
+    const card = document.getElementById('waCard');
+    const old = card.querySelector('.wa-missing');
+    if (old) old.remove();
+    card.insertBefore(box, card.querySelector('.wa-btn'));
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  // All required fields present — clear any previous warning
+  const card = document.getElementById('waCard');
+  const old = card.querySelector('.wa-missing');
+  if (old) old.remove();
+
+  const msg = buildWhatsAppMessage();
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+function buildWhatsAppMessage() {
+  const d = lastCalc;
+  const lines = [];
+
+  lines.push('📦 包稅專線 運費查詢 / 下單');
+  lines.push('─────────────────');
+  lines.push('');
+
+  // Destination
+  lines.push(`🌍 目的地：${d.dest}`);
+
+  // Packages
+  d.pkgDetails.forEach(p => {
+    lines.push('');
+    lines.push(`📦 #${p.num} ${p.product} × ${p.qty}箱`);
+    lines.push(`   每箱 ${p.weightPerItem.toFixed(1)}kg × ${p.qty}箱 = 實重 ${p.realWeight.toFixed(1)}kg`);
+    lines.push(`   體積重 ${p.volWeight.toFixed(1)}kg (÷5000) → 計費重量 ${p.chargeable.toFixed(1)}kg${p.usedVolWeight ? ' (以體積重計)' : ' (以實重計)'}`);
+    if (p.declaredValue > 0) lines.push(`   申報價值/箱：HKD $${p.declaredValue.toFixed(0)}`);
+  });
+
+  // Charges
+  lines.push('');
+  lines.push('─────────────────');
+  lines.push('💰 費用明細');
+  lines.push(`運費：HKD $${d.totalFreight.toFixed(0)}`);
+  if (d.surcharge > 0) lines.push(`附加費（>20kg或>120cm）：HKD $${d.surcharge.toFixed(0)}`);
+  if (d.pickupFee > 0) lines.push(`上門收件費：HKD $${d.pickupFee.toFixed(0)}`);
+  if (d.insuranceFee > 0) lines.push(`保險費：HKD $${d.insuranceFee.toFixed(0)}`);
+  lines.push(`集運費 & 燃油附加費：免費`);
+  lines.push(`*總計：HKD $${d.grandTotal.toFixed(0)}`);
+  lines.push('');
+  lines.push(`總計費重量：${d.totalChargeableWeight.toFixed(1)}kg（${d.totalQty}箱）`);
+
+  // Sender / Recipient
+  lines.push('');
+  lines.push('─────────────────');
+  lines.push('📋 寄件 / 收件資料');
+
+  const hkAddr = getVal('hkAddress');
+  const contact = getVal('contactPerson');
+  const recvDate = getVal('receiveDate');
+
+  if (hkAddr) lines.push(`🏠 香港收貨地址：${hkAddr}`);
+  if (contact) lines.push(`📞 聯絡人及電話：${contact}`);
+  if (recvDate) lines.push(`📅 收貨日期：${recvDate}`);
+  lines.push(`🚚 送貨地址：${getVal('deliveryAddress')}`);
+  lines.push(`👤 收件人姓名：${getVal('recipientName')}`);
+  lines.push(`📱 收件人電話：${getVal('recipientPhone')}`);
+  lines.push(`📧 收件人電郵：${getVal('recipientEmail')}`);
+
+  if (d.insuranceEnabled) {
+    lines.push('');
+    lines.push(`🔒 已買保險（申報價值 HKD $${d.declaredValue.toFixed(0)} × 5%）`);
+  }
+  if (d.pickupEnabled) {
+    lines.push('🚚 需要香港上門收件');
+  }
+
+  lines.push('');
+  lines.push('─────────────');
+  lines.push('以上資料請協助確認，謝謝！');
+
+  return lines.join('\n');
 }
 
 // ===================== MODALS =====================

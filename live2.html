@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>包稅專線 - 運費計算器</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root {
+  --primary: #1a73e8;
+  --primary-dark: #1557b0;
+  --primary-light: #e8f0fe;
+  --danger: #d93025;
+  --success: #188038;
+  --warning: #e37400;
+  --bg: #f5f7fa;
+  --card-bg: #ffffff;
+  --text: #1f2937;
+  --text-light: #6b7280;
+  --border: #e5e7eb;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+.header {
+  background: linear-gradient(135deg, #1a73e8, #4285f4);
+  color: white;
+  padding: 24px 20px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(26,115,232,0.3);
+}
+
+.header h1 { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.header p { font-size: 14px; opacity: 0.9; }
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+/* Cards */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title .icon { font-size: 20px; }
+
+/* Form */
+.form-group { margin-bottom: 16px; }
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.form-row > .form-group { flex: 1; min-width: 140px; }
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+
+label .required { color: var(--danger); }
+
+input, select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text);
+  background: white;
+  transition: border-color 0.2s;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+}
+
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.hint { font-size: 12px; color: var(--text-light); margin-top: 4px; }
+
+/* Package list */
+.pkg-list { margin-bottom: 12px; }
+
+.pkg-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.pkg-item .pkg-num {
+  background: var(--primary);
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.pkg-item input { flex: 1; min-width: 80px; }
+
+.pkg-item .pkg-label { font-size: 12px; color: var(--text-light); white-space: nowrap; }
+
+.pkg-item .remove-btn {
+  background: none;
+  border: none;
+  color: var(--danger);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.pkg-item .remove-btn:hover { background: rgba(217,48,37,0.1); }
+
+.add-pkg-btn {
+  width: 100%;
+  padding: 10px;
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-pkg-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+
+/* Toggle switch */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.toggle-row:last-child { border-bottom: none; }
+
+.toggle-row label { margin-bottom: 0; }
+
+.toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: #ccc;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.toggle.on { background: var(--primary); }
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.toggle.on::after { transform: translateX(20px); }
+
+/* Result */
+.result-card {
+  background: linear-gradient(135deg, #1a73e8, #4285f4);
+  color: white;
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+.result-card.hidden { display: none; }
+
+.result-total {
+  font-size: 36px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.result-label { font-size: 14px; opacity: 0.9; }
+
+.result-detail {
+  background: white;
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.result-detail.hidden { display: none; }
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.detail-row:last-child { border-bottom: none; }
+
+.detail-row .label { color: var(--text-light); }
+.detail-row .value { font-weight: 600; color: var(--text); }
+.detail-row.highlight { background: var(--primary-light); }
+.detail-row.highlight .value { color: var(--primary); font-size: 16px; }
+
+.detail-row .weight-compare {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+
+/* Calculate button */
+.calc-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 16px;
+}
+
+.calc-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+.calc-btn:active { transform: translateY(0); }
+
+/* WhatsApp button */
+.wa-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px;
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.wa-btn:hover { background: #1eb856; transform: translateY(-1px); }
+.wa-btn:active { transform: translateY(0); }
+.wa-btn .wa-icon { font-size: 22px; }
+
+.wa-hint {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+.wa-missing {
+  background: #fce8e6;
+  border-left: 4px solid var(--danger);
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.wa-missing strong { color: var(--danger); }
+
+/* Info sections */
+.info-section {
+  background: var(--primary-light);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.info-section strong { color: var(--primary-dark); }
+
+.warn-box {
+  border-left: 4px solid var(--warning);
+  background: #fef7e0;
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.warn-box strong { color: var(--warning); }
+
+.danger-box {
+  border-left: 4px solid var(--danger);
+  background: #fce8e6;
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.success-box {
+  border-left: 4px solid var(--success);
+  background: #e6f4ea;
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+ul.info-list { padding-left: 20px; }
+ul.info-list li { margin-bottom: 4px; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: white;
+  border-radius: var(--radius);
+  max-width: 500px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+.modal-close {
+  float: right;
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-light);
+}
+
+.link-btn {
+  display: inline-block;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  margin-top: 8px;
+}
+.link-btn:hover { text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .header h1 { font-size: 20px; }
+  .result-total { font-size: 28px; }
+  .form-row { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>包稅專線 運費計算器</h1>
+  <p>快遞專線 | 按實重與體積重取大收費</p>
+</div>
+
+<div class="container">
+
+  <!-- Destination Selection -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🌍</span> 選擇目的地</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>目的地 <span class="required">*</span></label>
+        <select id="destSelect" onchange="onDestChange(this.value)">
+          <option value="">請選擇目的地...</option>
+          <option value="加拿大">🇨🇦 加拿大</option>
+          <option value="英國">🇬🇧 英國</option>
+          <option value="歐洲A">🇪🇺 歐洲 A</option>
+          <option value="歐洲B">🇪🇺 歐洲 B</option>
+          <option value="歐洲C">🇪🇺 歐洲 C</option>
+          <option value="澳洲">🇦🇺 澳洲</option>
+          <option value="美國">🇺🇸 美國</option>
+        </select>
+        <div class="hint" id="destHint">歐洲分區國家對照可點下方「歐洲分區國家」查看</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sender & Recipient Info -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📝</span> 寄件資訊</div>
+    <div class="hint" style="margin-bottom:12px;">標示 <span class="required">*</span> 為必填欄位</div>
+    
+    <div class="form-row">
+      <div class="form-group">
+        <label>香港收貨地址（如需要）</label>
+        <input type="text" id="hkAddress" placeholder="如需要香港收貨地址">
+      </div>
+      <div class="form-group">
+        <label>聯絡人及電話</label>
+        <input type="text" id="contactPerson" placeholder="聯絡人姓名 / 電話">
+      </div>
+      <div class="form-group">
+        <label>收貨日期</label>
+        <input type="date" id="receiveDate">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>送貨地址 <span class="required">*</span></label>
+        <input type="text" id="deliveryAddress" placeholder="海外收貨地址">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>收件人姓名 <span class="required">*</span></label>
+        <input type="text" id="recipientName" placeholder="收件人姓名">
+      </div>
+      <div class="form-group">
+        <label>收件人電話 <span class="required">*</span></label>
+        <input type="text" id="recipientPhone" placeholder="收件人電話">
+      </div>
+      <div class="form-group">
+        <label>收件人電郵 <span class="required">*</span></label>
+        <input type="email" id="recipientEmail" placeholder="收件人電郵">
+      </div>
+    </div>
+  </div>
+
+  <!-- Package Info -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📦</span> 包裹資訊</div>
+    <div class="pkg-list" id="pkgList"></div>
+    <button class="add-pkg-btn" onclick="addPackage()">+ 新增包裹</button>
+    <div class="warn-box" style="margin-top:12px;" id="volWeightHint">
+      <strong>⚠ 體積重計算：</strong>長 × 闊 × 高 cm ÷ 5000（國際快遞適用，如 DHL、FedEx）。系統會自動比較實重和體積重，以較大者作為計費重量，不足 0.5kg 向上進位。
+    </div>
+  </div>
+
+  <!-- Extra Services -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🔧</span> 附加服務</div>
+    
+    <div class="toggle-row">
+      <div>
+        <label>香港上門收件</label>
+        <div class="hint">總重量 <10kg → HKD$150 | 10.1-40kg → HKD$200</div>
+      </div>
+      <div class="toggle" id="pickupToggle" onclick="togglePickup()"></div>
+    </div>
+
+    <div id="insuranceSection">
+      <div class="toggle-row">
+        <div>
+          <label>是否買保險（可選）</label>
+          <div class="hint">保險費 = 申報價值 × 5%（只包包裹遺失，不包損毀/被盜）</div>
+        </div>
+        <div class="toggle" id="insuranceToggle" onclick="toggleInsurance()"></div>
+      </div>
+      <div class="form-group" id="declaredValueGroup" style="display:none; margin-top:12px;">
+        <label>申報價值 (HKD) <span class="required">*</span></label>
+        <input type="number" id="declaredValue" placeholder="輸入貨物申報價值" min="0" oninput="calc()">
+        <div class="hint">每箱保額上限 HKD$10,000，需提供正式發票</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calculate Button -->
+  <button class="calc-btn" onclick="calc()">💰 計算運費</button>
+
+  <!-- Result -->
+  <div class="result-card hidden" id="resultCard">
+    <div class="result-label">預估總運費 (HKD)</div>
+    <div class="result-total" id="resultTotal">HKD $0</div>
+    <div class="result-label" id="resultSubtext"></div>
+  </div>
+
+  <!-- Detail Breakdown -->
+  <div class="result-detail hidden" id="resultDetail">
+    <div class="detail-row highlight">
+      <span class="label">總計</span>
+      <span class="value" id="detailTotal">HKD $0</span>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+
+  <!-- WhatsApp Order -->
+  <div class="card hidden" id="waCard">
+    <div class="card-title"><span class="icon">📲</span> 提交下單</div>
+    <div class="hint" style="margin-bottom:12px;">按下按鈕將以上資料帶入 WhatsApp，與我們直接落單確認。</div>
+    <button class="wa-btn" id="waBtn" onclick="submitWhatsApp()">
+      <span class="wa-icon">📲</span>
+      <span>透過 WhatsApp 提交下單</span>
+    </button>
+    <div class="wa-hint">提交前請確認收件人資料無誤，並於 WhatsApp 內與我們確認後付款。</div>
+  </div>
+
+  <!-- Info & Terms -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> 費用說明與條款</div>
+    
+    <div class="success-box">
+      <strong>✅ 免費項目：</strong>集運費 & 燃油附加費全免！
+    </div>
+
+    <div class="info-section">
+      <strong>📦 附加費：</strong>每箱包裹重量超過 20KG 或最長邊超過 120CM → 每箱附加費 HKD$50
+    </div>
+
+    <div class="info-section" id="insuranceInfo" style="display:none;">
+      <strong>🔒 保險條款：</strong>
+      <ul class="info-list">
+        <li>保險費 = 申報價值 × 5%</li>
+        <li>每箱保額上限 HKD$10,000</li>
+        <li>只包包裹遺失，不包損毀/被盜竊/被掉包</li>
+        <li>需提供受保產品正式發票</li>
+        <li>海運不提供保險購買</li>
+      </ul>
+    </div>
+
+    <div class="danger-box">
+      <strong>🚫 禁運貨物：</strong>中藥/西藥處方藥、帶可拆卸電池產品/純電池、動植物、壓縮氣體、酒精及含酒精產品、槍型玩具/航拍機、管制射頻器材、刀具、假貨、其他違禁品
+    </div>
+
+    <div class="warn-box">
+      <strong>📋 賠償條款：</strong>
+      <ul class="info-list" style="margin-top:4px;">
+        <li>包裹遺失：申報價值 ≤$1000 按申報價值或運費三倍（取低者）賠償；>$1000 最高賠 $1000 或運費三倍（取低者）。運費不退。</li>
+        <li>包裹損壞：不予賠償（易碎品自負風險）</li>
+        <li>已送達（Delivered/已簽收）後遺失：不作補償</li>
+      </ul>
+    </div>
+
+    <span class="link-btn" onclick="showRateTable()">📊 查看完整費率表</span>
+    <span class="link-btn" onclick="showEuroMap()" style="margin-left:16px;">🗺️ 歐洲分區國家</span>
+  </div>
+
+  <div style="text-align:center; padding:16px; color:var(--text-light); font-size:12px;">
+    包稅專線 · 運費以港幣 HKD 結算 · 最終費用以實際寄送為準
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" onclick="closeModalDirect()">&times;</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+
+// Rate table: weight ranges -> prices per destination
+const rateTable = [
+  { min: 0.1, max: 0.5,    加拿大: 148, 英國: 108, 歐洲A: 200, 歐洲B: 300, 歐洲C: 400, 澳洲: 108, 美國: 210 },
+  { min: 0.51, max: 1,     加拿大: 226, 英國: 170, 歐洲A: 270, 歐洲B: 370, 歐洲C: 470, 澳洲: 171, 美國: 320 },
+  { min: 1.1, max: 1.5,    加拿大: 304, 英國: 232, 歐洲A: 340, 歐洲B: 440, 歐洲C: 540, 澳洲: 234, 美國: 430 },
+  { min: 1.51, max: 2,     加拿大: 382, 英國: 294, 歐洲A: 410, 歐洲B: 510, 歐洲C: 610, 澳洲: 297, 美國: 540 },
+  { min: 2.1, max: 2.5,    加拿大: 460, 英國: 356, 歐洲A: 480, 歐洲B: 580, 歐洲C: 680, 澳洲: 360, 美國: 650 },
+  { min: 2.51, max: 3,     加拿大: 538, 英國: 418, 歐洲A: 550, 歐洲B: 650, 歐洲C: 750, 澳洲: 423, 美國: 760 },
+  { min: 3.1, max: 3.5,    加拿大: 616, 英國: 480, 歐洲A: 620, 歐洲B: 720, 歐洲C: 820, 澳洲: 486, 美國: 870 },
+  { min: 3.51, max: 4,     加拿大: 694, 英國: 542, 歐洲A: 690, 歐洲B: 790, 歐洲C: 890, 澳洲: 549, 美國: 980 },
+  { min: 4.1, max: 4.5,    加拿大: 772, 英國: 604, 歐洲A: 760, 歐洲B: 860, 歐洲C: 960, 澳洲: 612, 美國: 1090 },
+  { min: 4.51, max: 5,     加拿大: 850, 英國: 666, 歐洲A: 830, 歐洲B: 930, 歐洲C: 1030, 澳洲: 675, 美國: 1200 },
+  { min: 5.1, max: 5.5,    加拿大: 928, 英國: 728, 歐洲A: 900, 歐洲B: 1000, 歐洲C: 1100, 澳洲: 738, 美國: 1310 },
+  { min: 5.51, max: 6,     加拿大: 1006, 英國: 790, 歐洲A: 970, 歐洲B: 1070, 歐洲C: 1170, 澳洲: 801, 美國: 1420 },
+  { min: 6.1, max: 6.5,    加拿大: 1084, 英國: 852, 歐洲A: 1040, 歐洲B: 1140, 歐洲C: 1240, 澳洲: 864, 美國: 1530 },
+  { min: 6.51, max: 7,     加拿大: 1162, 英國: 914, 歐洲A: 1110, 歐洲B: 1210, 歐洲C: 1310, 澳洲: 927, 美國: 1640 },
+  { min: 7.1, max: 7.5,    加拿大: 1240, 英國: 976, 歐洲A: 1180, 歐洲B: 1280, 歐洲C: 1380, 澳洲: 990, 美國: 1750 },
+  { min: 7.51, max: 8,     加拿大: 1318, 英國: 1038, 歐洲A: 1250, 歐洲B: 1350, 歐洲C: 1450, 澳洲: 1053, 美國: 1860 },
+  { min: 8.1, max: 8.5,    加拿大: 1396, 英國: 1100, 歐洲A: 1320, 歐洲B: 1420, 歐洲C: 1520, 澳洲: 1116, 美國: 1970 },
+  { min: 8.51, max: 9,     加拿大: 1474, 英國: 1162, 歐洲A: 1390, 歐洲B: 1490, 歐洲C: 1590, 澳洲: 1179, 美國: 2080 },
+  { min: 9.1, max: 9.5,    加拿大: 1552, 英國: 1224, 歐洲A: 1460, 歐洲B: 1560, 歐洲C: 1660, 澳洲: 1242, 美國: 2190 },
+  { min: 9.51, max: 10,    加拿大: 1630, 英國: 1286, 歐洲A: 1530, 歐洲B: 1630, 歐洲C: 1730, 澳洲: 1305, 美國: 2300 },
+  { min: 10.1, max: 10.5,  加拿大: 1708, 英國: 1348, 歐洲A: 1600, 歐洲B: 1700, 歐洲C: 1800, 澳洲: 1368, 美國: 2410 },
+  { min: 10.51, max: 11,   加拿大: 1786, 英國: 1410, 歐洲A: 1670, 歐洲B: 1770, 歐洲C: 1870, 澳洲: 1431, 美國: 2520 },
+  { min: 11.1, max: 11.5,  加拿大: 1864, 英國: 1472, 歐洲A: 1740, 歐洲B: 1840, 歐洲C: 1940, 澳洲: 1494, 美國: 2630 },
+  { min: 11.51, max: 12,   加拿大: 1942, 英國: 1534, 歐洲A: 1810, 歐洲B: 1910, 歐洲C: 2010, 澳洲: 1557, 美國: 2740 },
+  { min: 12.1, max: 12.5,  加拿大: 2020, 英國: 1596, 歐洲A: 1880, 歐洲B: 1980, 歐洲C: 2080, 澳洲: 1620, 美國: 2850 },
+  { min: 12.51, max: 13,   加拿大: 2098, 英國: 1658, 歐洲A: 1950, 歐洲B: 2050, 歐洲C: 2150, 澳洲: 1683, 美國: 2960 },
+  { min: 13.1, max: 13.5,  加拿大: 2176, 英國: 1720, 歐洲A: 2020, 歐洲B: 2120, 歐洲C: 2220, 澳洲: 1746, 美國: 3070 },
+  { min: 13.51, max: 14,   加拿大: 2254, 英國: 1782, 歐洲A: 2090, 歐洲B: 2190, 歐洲C: 2290, 澳洲: 1809, 美國: 3180 },
+  { min: 14.1, max: 14.5,  加拿大: 2332, 英國: 1844, 歐洲A: 2160, 歐洲B: 2260, 歐洲C: 2360, 澳洲: 1872, 美國: 3290 },
+  { min: 14.51, max: 15,   加拿大: 2410, 英國: 1906, 歐洲A: 2230, 歐洲B: 2330, 歐洲C: 2430, 澳洲: 1935, 美國: 3400 },
+  { min: 15.1, max: 15.5,  加拿大: 2488, 英國: 1968, 歐洲A: 2300, 歐洲B: 2400, 歐洲C: 2500, 澳洲: 1998, 美國: 3510 },
+  { min: 15.51, max: 16,   加拿大: 2566, 英國: 2030, 歐洲A: 2370, 歐洲B: 2470, 歐洲C: 2570, 澳洲: 2061, 美國: 3620 },
+  { min: 16.1, max: 16.5,  加拿大: 2644, 英國: 2092, 歐洲A: 2440, 歐洲B: 2540, 歐洲C: 2640, 澳洲: 2124, 美國: 3730 },
+  { min: 16.51, max: 17,   加拿大: 2722, 英國: 2154, 歐洲A: 2510, 歐洲B: 2610, 歐洲C: 2710, 澳洲: 2187, 美國: 3840 },
+  { min: 17.1, max: 17.5,  加拿大: 2800, 英國: 2216, 歐洲A: 2580, 歐洲B: 2680, 歐洲C: 2780, 澳洲: 2250, 美國: 3950 },
+  { min: 17.51, max: 18,   加拿大: 2878, 英國: 2278, 歐洲A: 2650, 歐洲B: 2750, 歐洲C: 2850, 澳洲: 2313, 美國: 4060 },
+  { min: 18.1, max: 18.5,  加拿大: 2956, 英國: 2340, 歐洲A: 2720, 歐洲B: 2820, 歐洲C: 2920, 澳洲: 2376, 美國: 4170 },
+  { min: 18.51, max: 19,   加拿大: 3034, 英國: 2402, 歐洲A: 2790, 歐洲B: 2890, 歐洲C: 2990, 澳洲: 2439, 美國: 4280 },
+  { min: 19.1, max: 19.5,  加拿大: 3112, 英國: 2464, 歐洲A: 2860, 歐洲B: 2960, 歐洲C: 3060, 澳洲: 2502, 美國: 4390 },
+  { min: 19.51, max: 20,   加拿大: 3190, 英國: 2526, 歐洲A: 2930, 歐洲B: 3030, 歐洲C: 3130, 澳洲: 2565, 美國: 4500 }
+];
+
+// Above 20kg: price per additional 0.5kg increment (extrapolated from rate)
+const over20RatePerKg = {};
+rateTable[0] && Object.keys(rateTable[0]).forEach(k => {
+  if (k === 'min' || k === 'max') return;
+  // Calculate rate per kg from last two entries
+  const last = rateTable[rateTable.length - 1];
+  const prev = rateTable[rateTable.length - 2];
+  const diff = last[k] - prev[k];
+  over20RatePerKg[k] = diff; // per 0.5kg increment
+});
+
+const euroZones = [
+  { id: '歐洲A', name: '歐洲A', countries: '奧地利、比利時、丹麥、法國、德國、義大利、盧森堡、荷蘭、波蘭、西班牙、捷克' },
+  { id: '歐洲B', name: '歐洲B', countries: '愛沙尼亞、芬蘭、匈牙利、立陶宛、葡萄牙、瑞典、愛爾蘭、克羅地亞、拉脫維亞、斯洛伐克' },
+  { id: '歐洲C', name: '歐洲C', countries: '保加利亞、希臘、羅馬尼亞、斯洛維尼亞' }
+];
+
+// ===================== STATE =====================
+// WhatsApp 下單
+const WHATSAPP_NUMBER = '85292165198'; // +852 9216 5198
+let lastCalc = null;
+
+const currentMode = 'express'; // Only express mode
+let selectedDest = null;
+let packages = [{ product: '', quantity: '1', weight: '', length: '', width: '', height: '', declaredValue: '' }];
+let pickupEnabled = false;
+let insuranceEnabled = false;
+
+// ===================== INIT =====================
+function init() {
+  renderPackages();
+}
+
+function onDestChange(value) {
+  selectedDest = value || null;
+  // Update hint based on European zone selected
+  const hint = document.getElementById('destHint');
+  if (value && value.startsWith('歐洲')) {
+    const zone = euroZones.find(z => z.id === value);
+    hint.textContent = zone ? zone.countries : '';
+  } else {
+    hint.textContent = '歐洲分區國家對照可點下方「歐洲分區國家」查看';
+  }
+  calc();
+}
+
+function getEffectiveDest() {
+  return selectedDest;
+}
+
+// ===================== PACKAGES =====================
+function renderPackages() {
+  const list = document.getElementById('pkgList');
+  list.innerHTML = packages.map((pkg, i) => `
+    <div class="pkg-item" style="flex-direction:column; align-items:stretch;">
+      <div style="display:flex; align-items:center; gap:8px; width:100%; margin-bottom:8px;">
+        <div class="pkg-num">${i + 1}</div>
+        <div style="flex:1;">
+          <div class="pkg-label">商品 <span class="required">*</span></div>
+          <input type="text" placeholder="貨品名稱" value="${pkg.product}" 
+                 oninput="updatePkg(${i}, 'product', this.value)">
+        </div>
+        <div style="width:80px;">
+          <div class="pkg-label">包裹箱數 <span class="required">*</span></div>
+          <input type="number" placeholder="1" min="1" value="${pkg.quantity}" 
+                 oninput="updatePkg(${i}, 'quantity', this.value)" style="min-width:70px;">
+        </div>
+        ${packages.length > 1 ? `<button class="remove-btn" onclick="removePackage(${i})">&times;</button>` : ''}
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; width:100%;">
+        <div style="flex:1; min-width:100px;">
+          <div class="pkg-label">重量/箱 (kg) <span class="required">*</span></div>
+          <input type="number" placeholder="如: 2.5" min="0" step="0.1" value="${pkg.weight}" 
+                 oninput="updatePkg(${i}, 'weight', this.value)" style="min-width:100px;">
+        </div>
+        <div style="flex:1; min-width:70px;">
+          <div class="pkg-label">長 (cm)</div>
+          <input type="number" placeholder="cm" min="0" value="${pkg.length}" 
+                 oninput="updatePkg(${i}, 'length', this.value)" style="min-width:60px;">
+        </div>
+        <div style="flex:1; min-width:70px;">
+          <div class="pkg-label">闊 (cm)</div>
+          <input type="number" placeholder="cm" min="0" value="${pkg.width}" 
+                 oninput="updatePkg(${i}, 'width', this.value)" style="min-width:60px;">
+        </div>
+        <div style="flex:1; min-width:70px;">
+          <div class="pkg-label">高 (cm)</div>
+          <input type="number" placeholder="cm" min="0" value="${pkg.height}" 
+                 oninput="updatePkg(${i}, 'height', this.value)" style="min-width:60px;">
+        </div>
+        <div style="flex:1; min-width:100px;">
+          <div class="pkg-label">申報價值/箱 (HKD)</div>
+          <input type="number" placeholder="HKD" min="0" value="${pkg.declaredValue}" 
+                 oninput="updatePkg(${i}, 'declaredValue', this.value)" style="min-width:80px;">
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addPackage() {
+  packages.push({ product: '', quantity: '1', weight: '', length: '', width: '', height: '', declaredValue: '' });
+  renderPackages();
+}
+
+function removePackage(idx) {
+  packages.splice(idx, 1);
+  renderPackages();
+  calc();
+}
+
+function updatePkg(idx, field, value) {
+  packages[idx][field] = value;
+  calc();
+}
+
+// ===================== TOGGLES =====================
+function togglePickup() {
+  pickupEnabled = !pickupEnabled;
+  document.getElementById('pickupToggle').classList.toggle('on', pickupEnabled);
+  calc();
+}
+
+function toggleInsurance() {
+  insuranceEnabled = !insuranceEnabled;
+  document.getElementById('insuranceToggle').classList.toggle('on', insuranceEnabled);
+  document.getElementById('declaredValueGroup').style.display = insuranceEnabled ? 'block' : 'none';
+  document.getElementById('insuranceInfo').style.display = insuranceEnabled ? 'block' : 'none';
+  calc();
+}
+
+// ===================== CALCULATION =====================
+// Volume weight divisor: 國際快遞 (DHL/FedEx) = ÷ 5000
+const VOL_DIVISOR = 5000;
+
+function getChargeableWeight(pkg) {
+  const qty = parseInt(pkg.quantity) || 1;
+  const weightPerItem = parseFloat(pkg.weight) || 0;
+  const realWeight = weightPerItem * qty; // total actual weight
+  const l = parseFloat(pkg.length) || 0;
+  const w = parseFloat(pkg.width) || 0;
+  const h = parseFloat(pkg.height) || 0;
+  
+  let volWeight = 0;
+  if (l > 0 && w > 0 && h > 0) {
+    // 國際快遞體積重 ÷ 5000 — per box then × quantity
+    volWeight = ((l * w * h) / VOL_DIVISOR) * qty;
+  }
+  
+  // Round up to nearest 0.5kg (carrier convention)
+  if (volWeight > 0) {
+    volWeight = Math.ceil(volWeight * 2) / 2;
+  }
+  
+  return {
+    realWeight,
+    volWeight,
+    weightPerItem,
+    qty,
+    chargeable: Math.max(realWeight, volWeight),
+    longestSide: Math.max(l, w, h),
+    usedVolWeight: volWeight > realWeight
+  };
+}
+
+function lookupRate(weight, dest) {
+  // Find matching weight bracket
+  for (const row of rateTable) {
+    if (weight >= row.min && weight <= row.max) {
+      return row[dest];
+    }
+  }
+  
+  // If weight > 20kg, extrapolate
+  if (weight > 20) {
+    const lastRow = rateTable[rateTable.length - 1];
+    const basePrice = lastRow[dest];
+    const extraKg = weight - 20;
+    const increments = Math.ceil(extraKg / 0.5);
+    const extraPrice = increments * over20RatePerKg[dest];
+    return basePrice + extraPrice;
+  }
+  
+  // If below 0.1kg, use minimum
+  if (weight > 0 && weight < 0.1) {
+    return rateTable[0][dest];
+  }
+  
+  return 0;
+}
+
+function calc() {
+  const dest = getEffectiveDest();
+  const resultCard = document.getElementById('resultCard');
+  const resultDetail = document.getElementById('resultDetail');
+  
+  if (!dest) {
+    resultCard.classList.add('hidden');
+    resultDetail.classList.add('hidden');
+    document.getElementById('waCard').classList.add('hidden');
+    lastCalc = null;
+    return;
+  }
+  
+  // Check if any package has weight
+  const validPackages = packages.filter(p => parseFloat(p.weight) > 0 || (parseFloat(p.length) > 0 && parseFloat(p.width) > 0 && parseFloat(p.height) > 0));
+  if (validPackages.length === 0) {
+    resultCard.classList.add('hidden');
+    resultDetail.classList.add('hidden');
+    document.getElementById('waCard').classList.add('hidden');
+    lastCalc = null;
+    return;
+  }
+  
+  let totalFreight = 0;
+  let totalChargeableWeight = 0;
+  let totalRealWeight = 0;
+  let surcharge = 0;
+  let pickupFee = 0;
+  let insuranceFee = 0;
+  let pkgDetails = [];
+  
+  validPackages.forEach((pkg, i) => {
+    const w = getChargeableWeight(pkg);
+    totalRealWeight += w.realWeight;
+    totalChargeableWeight += w.chargeable;
+    
+    let freight = lookupRate(w.chargeable, dest);
+    
+    totalFreight += freight;
+    
+    // Surcharge: >20kg or longest side >120cm
+    if (w.chargeable > 20 || w.longestSide > 120) {
+      surcharge += 50;
+    }
+    
+    pkgDetails.push({
+      num: i + 1,
+      product: pkg.product || '未命名商品',
+      qty: w.qty,
+      weightPerItem: w.weightPerItem,
+      realWeight: w.realWeight,
+      volWeight: w.volWeight,
+      chargeable: w.chargeable,
+      freight,
+      usedVolWeight: w.usedVolWeight,
+      surcharge: (w.chargeable > 20 || w.longestSide > 120) ? 50 : 0,
+      declaredValue: (parseFloat(pkg.declaredValue) || 0) * w.qty
+    });
+  });
+  
+  // Pickup fee
+  if (pickupEnabled) {
+    pickupFee = totalChargeableWeight < 10 ? 150 : (totalChargeableWeight >= 10.1 && totalChargeableWeight <= 40 ? 200 : 0);
+    if (totalChargeableWeight > 40) {
+      pickupFee = 0; // Over 40kg, need to confirm
+    }
+  }
+  
+  // Insurance: use declared value from insurance field, or auto-sum from packages
+  if (insuranceEnabled) {
+    const insuranceValue = parseFloat(document.getElementById('declaredValue').value) || 0;
+    const pkgDeclaredTotal = pkgDetails.reduce((sum, p) => sum + p.declaredValue, 0);
+    const totalDeclared = insuranceValue > 0 ? insuranceValue : pkgDeclaredTotal;
+    insuranceFee = totalDeclared * 0.05;
+  }
+  
+  const grandTotal = totalFreight + surcharge + pickupFee + insuranceFee;
+
+  // Save for WhatsApp order message
+  lastCalc = {
+    dest,
+    pkgDetails: pkgDetails.map(p => ({ ...p })),
+    totalFreight, surcharge, pickupFee, insuranceFee, grandTotal,
+    totalChargeableWeight, totalRealWeight,
+    totalQty: pkgDetails.reduce((sum, p) => sum + p.qty, 0),
+    pickupEnabled, insuranceEnabled,
+    declaredValue: parseFloat(document.getElementById('declaredValue').value) || 0
+  };
+
+  // Display
+  resultCard.classList.remove('hidden');
+  document.getElementById('resultTotal').textContent = `HKD $${grandTotal.toFixed(0)}`;
+  
+  const modeText = '快遞專線';
+  const totalQty = pkgDetails.reduce((sum, p) => sum + p.qty, 0);
+  document.getElementById('resultSubtext').textContent = 
+    `${modeText} → ${dest} | ${validPackages.length} 項商品 / ${totalQty}箱 | 計費重量 ${totalChargeableWeight.toFixed(1)}kg`;
+  
+  // Detail breakdown
+  resultDetail.classList.remove('hidden');
+  document.getElementById('detailTotal').textContent = `HKD $${grandTotal.toFixed(0)}`;
+  
+  let detailHtml = '';
+  
+  pkgDetails.forEach(p => {
+    detailHtml += `
+      <div class="detail-row" style="background:#f9fafb; flex-direction:column; align-items:flex-start;">
+        <div style="width:100%; display:flex; justify-content:space-between;">
+          <span class="label">📦 #${p.num} ${p.product} × ${p.qty}箱</span>
+          <span class="value">HKD $${p.freight.toFixed(0)}</span>
+        </div>
+        <div class="weight-compare">
+          每箱 ${p.weightPerItem.toFixed(1)}kg × ${p.qty}箱 = 實重 ${p.realWeight.toFixed(1)}kg | 體積重: ${p.volWeight.toFixed(1)}kg (÷5000) → 計費重量: <strong>${p.chargeable.toFixed(1)}kg</strong>${p.usedVolWeight ? ' (以體積重計)' : ' (以實重計)'}
+        </div>
+      </div>
+    `;
+    if (p.surcharge > 0) {
+      detailHtml += `
+        <div class="detail-row">
+          <span class="label">📦 #${p.num} 附加費 (>20kg或>120cm)</span>
+          <span class="value">HKD $${p.surcharge}</span>
+        </div>
+      `;
+    }
+  });
+  
+  detailHtml += `
+    <div class="detail-row">
+      <span class="label">📋 運費小計</span>
+      <span class="value">HKD $${(totalFreight + surcharge).toFixed(0)}</span>
+    </div>
+  `;
+  
+  if (pickupFee > 0) {
+    detailHtml += `
+      <div class="detail-row">
+        <span class="label">🚚 上門收件費 (總重 ${totalChargeableWeight.toFixed(1)}kg)</span>
+        <span class="value">HKD $${pickupFee}</span>
+      </div>
+    `;
+  }
+  
+  if (insuranceFee > 0) {
+    const dv = parseFloat(document.getElementById('declaredValue').value) || 0;
+    detailHtml += `
+      <div class="detail-row">
+        <span class="label">🔒 保險費 (申報價值 $${dv} × 5%)</span>
+        <span class="value">HKD $${insuranceFee.toFixed(0)}</span>
+      </div>
+    `;
+  }
+  
+  detailHtml += `
+    <div class="detail-row" style="background:#f0fdf4;">
+      <span class="label">✅ 集運費 & 燃油附加費</span>
+      <span class="value" style="color:#188038;">免費</span>
+    </div>
+  `;
+  
+  document.getElementById('detailBody').innerHTML = detailHtml;
+
+  // Show WhatsApp order card
+  document.getElementById('waCard').classList.remove('hidden');
+}
+
+// ===================== WHATSAPP ORDER =====================
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? (el.value || '').trim() : '';
+}
+
+function submitWhatsApp() {
+  // Required field validation
+  const missing = [];
+  if (!selectedDest) missing.push('目的地');
+  if (!getVal('deliveryAddress')) missing.push('送貨地址');
+  if (!getVal('recipientName')) missing.push('收件人姓名');
+  if (!getVal('recipientPhone')) missing.push('收件人電話');
+  if (!getVal('recipientEmail')) missing.push('收件人電郵');
+
+  if (!lastCalc) {
+    alert('請先計算運費');
+    return;
+  }
+
+  if (missing.length > 0) {
+    const box = document.createElement('div');
+    box.className = 'wa-missing';
+    box.innerHTML = `<strong>⚠ 請先填寫以下必填欄位：</strong>${missing.join('、')}`;
+    const card = document.getElementById('waCard');
+    const old = card.querySelector('.wa-missing');
+    if (old) old.remove();
+    card.insertBefore(box, card.querySelector('.wa-btn'));
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  // All required fields present — clear any previous warning
+  const card = document.getElementById('waCard');
+  const old = card.querySelector('.wa-missing');
+  if (old) old.remove();
+
+  const msg = buildWhatsAppMessage();
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+function buildWhatsAppMessage() {
+  const d = lastCalc;
+  const lines = [];
+
+  lines.push('📦 包稅專線 運費查詢 / 下單');
+  lines.push('─────────────────');
+  lines.push('');
+
+  // Destination
+  lines.push(`🌍 目的地：${d.dest}`);
+
+  // Packages
+  d.pkgDetails.forEach(p => {
+    lines.push('');
+    lines.push(`📦 #${p.num} ${p.product} × ${p.qty}箱`);
+    lines.push(`   每箱 ${p.weightPerItem.toFixed(1)}kg × ${p.qty}箱 = 實重 ${p.realWeight.toFixed(1)}kg`);
+    lines.push(`   體積重 ${p.volWeight.toFixed(1)}kg (÷5000) → 計費重量 ${p.chargeable.toFixed(1)}kg${p.usedVolWeight ? ' (以體積重計)' : ' (以實重計)'}`);
+    if (p.declaredValue > 0) lines.push(`   申報價值/箱：HKD $${p.declaredValue.toFixed(0)}`);
+  });
+
+  // Charges
+  lines.push('');
+  lines.push('─────────────────');
+  lines.push('💰 費用明細');
+  lines.push(`運費：HKD $${d.totalFreight.toFixed(0)}`);
+  if (d.surcharge > 0) lines.push(`附加費（>20kg或>120cm）：HKD $${d.surcharge.toFixed(0)}`);
+  if (d.pickupFee > 0) lines.push(`上門收件費：HKD $${d.pickupFee.toFixed(0)}`);
+  if (d.insuranceFee > 0) lines.push(`保險費：HKD $${d.insuranceFee.toFixed(0)}`);
+  lines.push(`集運費 & 燃油附加費：免費`);
+  lines.push(`*總計：HKD $${d.grandTotal.toFixed(0)}`);
+  lines.push('');
+  lines.push(`總計費重量：${d.totalChargeableWeight.toFixed(1)}kg（${d.totalQty}箱）`);
+
+  // Sender / Recipient
+  lines.push('');
+  lines.push('─────────────────');
+  lines.push('📋 寄件 / 收件資料');
+
+  const hkAddr = getVal('hkAddress');
+  const contact = getVal('contactPerson');
+  const recvDate = getVal('receiveDate');
+
+  if (hkAddr) lines.push(`🏠 香港收貨地址：${hkAddr}`);
+  if (contact) lines.push(`📞 聯絡人及電話：${contact}`);
+  if (recvDate) lines.push(`📅 收貨日期：${recvDate}`);
+  lines.push(`🚚 送貨地址：${getVal('deliveryAddress')}`);
+  lines.push(`👤 收件人姓名：${getVal('recipientName')}`);
+  lines.push(`📱 收件人電話：${getVal('recipientPhone')}`);
+  lines.push(`📧 收件人電郵：${getVal('recipientEmail')}`);
+
+  if (d.insuranceEnabled) {
+    lines.push('');
+    lines.push(`🔒 已買保險（申報價值 HKD $${d.declaredValue.toFixed(0)} × 5%）`);
+  }
+  if (d.pickupEnabled) {
+    lines.push('🚚 需要香港上門收件');
+  }
+
+  lines.push('');
+  lines.push('─────────────');
+  lines.push('以上資料請協助確認，謝謝！');
+
+  return lines.join('\n');
+}
+
+// ===================== MODALS =====================
+function showModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) {
+    document.getElementById('modalOverlay').classList.remove('show');
+  }
+}
+
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function showRateTable() {
+  const dests = ['加拿大', '英國', '歐洲A', '歐洲B', '歐洲C', '澳洲', '美國'];
+  let html = '<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px;">';
+  html += '<thead><tr style="background:#1a73e8; color:white;"><th style="padding:6px; border:1px solid #ddd;">重量 (kg)</th>';
+  dests.forEach(d => { html += `<th style="padding:6px; border:1px solid #ddd;">${d}</th>`; });
+  html += '</tr></thead><tbody>';
+  
+  rateTable.forEach(row => {
+    html += `<tr><td style="padding:4px 6px; border:1px solid #ddd; font-weight:600;">${row.min}-${row.max}</td>`;
+    dests.forEach(d => {
+      html += `<td style="padding:4px 6px; border:1px solid #ddd; text-align:right;">${row[d]}</td>`;
+    });
+    html += '</tr>';
+  });
+  
+  html += '</tbody></table></div>';
+  html += '<div style="margin-top:12px; font-size:12px; color:#6b7280;">超過 20kg 以每 0.5kg 遞增計算。費率以港幣 HKD 計。</div>';
+  showModal('📊 完整費率表 (HKD)', html);
+}
+
+function showEuroMap() {
+  let html = '';
+  euroZones.forEach(z => {
+    html += `<div style="margin-bottom:12px; padding:12px; background:#f5f7fa; border-radius:8px; border-left:4px solid #1a73e8;">`;
+    html += `<div style="font-weight:700; font-size:15px; margin-bottom:4px;">${z.name}</div>`;
+    html += `<div style="font-size:13px; color:#6b7280;">${z.countries}</div>`;
+    html += `</div>`;
+  });
+  showModal('🗺️ 歐洲分區國家', html);
+}
+
+function showAirInfo() {
+  const items = [
+    '最終目的地', '寄件人姓名', '寄件人電話 📱', '香港收貨地址（如需要）',
+    '海外收貨人姓名', '海外收貨人電話 📱', '海外收貨人電郵 📧', '海外收貨人地址',
+    '包裹數目 📦 及貨品名稱', '申報價值 💲', '包裹實重', '是否需要額外購賣保險'
+  ];
+  let html = '<ol style="padding-left:20px; line-height:2;">';
+  items.forEach(item => { html += `<li>${item}</li>`; });
+  html += '</ol>';
+  html += '<div style="margin-top:12px; padding:12px; background:#fef7e0; border-radius:8px; font-size:13px;"><strong>⚠️ 注意：</strong>空運專線寄送時需提供以上全部資料。</div>';
+  showModal('✈️ 空運專線所需資料', html);
+}
+
+// Init
+init();
+</script>
+</body>
+</html>

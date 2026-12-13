@@ -1173,19 +1173,6 @@ function showEuroMap() {
   showModal('🗺️ 歐洲分區國家', html);
 }
 
-function showAirInfo() {
-  const items = [
-    '最終目的地', '寄件人姓名', '寄件人電話 📱', '香港收貨地址（如需要）',
-    '海外收貨人姓名', '海外收貨人電話 📱', '海外收貨人電郵 📧', '海外收貨人地址',
-    '包裹數目 📦 及貨品名稱', '申報價值 💲', '包裹實重', '是否需要額外購賣保險'
-  ];
-  let html = '<ol style="padding-left:20px; line-height:2;">';
-  items.forEach(item => { html += `<li>${item}</li>`; });
-  html += '</ol>';
-  html += '<div style="margin-top:12px; padding:12px; background:#fef7e0; border-radius:8px; font-size:13px;"><strong>⚠️ 注意：</strong>空運專線寄送時需提供以上全部資料。</div>';
-  showModal('✈️ 空運專線所需資料', html);
-}
-
 // Init
 init();
 </script>
